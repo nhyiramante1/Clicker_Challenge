@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import tkinter as tk
+from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -75,16 +76,22 @@ class Viewport:
 
 
 class ImageCache:
+    _MAX_RENDERED = 50
+
     def __init__(self) -> None:
         self._source: dict[Path, Image.Image] = {}
-        self._rendered: dict[tuple[Path, int, int], ImageTk.PhotoImage] = {}
+        self._rendered: OrderedDict[tuple[Path, int, int], ImageTk.PhotoImage] = OrderedDict()
 
     def get(self, path: Path, width: int, height: int) -> ImageTk.PhotoImage:
         key = (path, max(1, width), max(1, height))
-        if key not in self._rendered:
-            source = self._source.setdefault(path, Image.open(path).convert("RGBA"))
-            resized = source.resize((key[1], key[2]), Image.Resampling.LANCZOS)
-            self._rendered[key] = ImageTk.PhotoImage(resized)
+        if key in self._rendered:
+            self._rendered.move_to_end(key)
+            return self._rendered[key]
+        source = self._source.setdefault(path, Image.open(path).convert("RGBA"))
+        resized = source.resize((key[1], key[2]), Image.Resampling.LANCZOS)
+        self._rendered[key] = ImageTk.PhotoImage(resized)
+        if len(self._rendered) > self._MAX_RENDERED:
+            self._rendered.popitem(last=False)
         return self._rendered[key]
 
 

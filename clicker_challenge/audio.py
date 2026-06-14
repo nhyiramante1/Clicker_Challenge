@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import random
 
 import pygame
@@ -44,8 +45,8 @@ class AudioManager:
             pygame.mixer.music.play(-1)
             self.current_track = filename
             self.apply_settings()
-        except pygame.error:
-            pass
+        except pygame.error as exc:
+            logging.warning("Failed to load audio track %s: %s", filename, exc)
 
     def play_background(self) -> None:
         self.play_music(random.choice(BACKGROUND_TRACKS))
