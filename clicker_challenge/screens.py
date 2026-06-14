@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import random
 import tkinter as tk
+import unicodedata
 from dataclasses import dataclass
 from tkinter import simpledialog
 from typing import TYPE_CHECKING, Callable
@@ -12,6 +13,8 @@ from .config import (
     DESIGN_WIDTH,
     DIFFICULTIES,
     PLAYFIELD,
+    TARGET_HEIGHT,
+    TARGET_WIDTH,
 )
 from .models import GameSession
 
@@ -239,8 +242,13 @@ class MainMenuScreen(Screen):
             initialvalue=self.app.settings.last_player,
             parent=self.app.root,
         )
-        if value and value.strip():
-            self.app.settings.last_player = value.strip()[:32]
+        if value:
+            sanitized = "".join(
+                c for c in value if unicodedata.category(c)[0] != "C"
+            ).strip()[:32]
+            if not sanitized:
+                return
+            self.app.settings.last_player = sanitized
             self.app.save_settings()
             self.app.leaderboard.ensure_player(self.app.settings.last_player)
             self.app.show(MainMenuScreen)
@@ -448,7 +456,7 @@ class GameScreen(Screen):
 
     def _random_target_position(self) -> tuple[int, int]:
         x1, y1, x2, y2 = PLAYFIELD
-        return random.randint(x1, x2 - 70), random.randint(y1, y2 - 95)
+        return random.randint(x1, x2 - TARGET_WIDTH), random.randint(y1, y2 - TARGET_HEIGHT)
 
     def _register_hit(self, index: int) -> None:
         if self.session.status != "active":
@@ -596,8 +604,8 @@ class GameScreen(Screen):
     def _resize_targets(self) -> None:
         if not self.targets:
             return
-        width = max(20, round(49 * self.viewport.scale))
-        height = max(30, round(75 * self.viewport.scale))
+        width = max(20, round(TARGET_WIDTH * self.viewport.scale))
+        height = max(30, round(TARGET_HEIGHT * self.viewport.scale))
         self._target_image = self.app.image("images", "target.png", width, height)
         for index, target in enumerate(self.targets):
             target.configure(image=self._target_image)
@@ -605,8 +613,8 @@ class GameScreen(Screen):
 
     def _position_target(self, index: int) -> None:
         x, y = self.viewport.point(*self.target_positions[index])
-        width = max(20, round(49 * self.viewport.scale))
-        height = max(30, round(75 * self.viewport.scale))
+        width = max(20, round(TARGET_WIDTH * self.viewport.scale))
+        height = max(30, round(TARGET_HEIGHT * self.viewport.scale))
         self.targets[index].place(x=x, y=y, width=width, height=height)
 
     def cleanup(self) -> None:

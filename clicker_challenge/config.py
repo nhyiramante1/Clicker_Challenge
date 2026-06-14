@@ -9,6 +9,9 @@ MIN_HEIGHT = 540
 
 PLAYFIELD = (150, 250, 1600, 900)
 
+TARGET_WIDTH = 49
+TARGET_HEIGHT = 75
+
 
 @dataclass(frozen=True)
 class DifficultyConfig:
